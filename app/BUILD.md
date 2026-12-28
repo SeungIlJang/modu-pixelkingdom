@@ -66,6 +66,7 @@ npm run aab
 - 서명 값은 `android/keystore.properties` 에 둡니다(다른 앱들과 같은 형식: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`). 이 파일과 키 저장소는 git 에 올라가지 않습니다. 파일이 없으면 서명 없이 빌드됩니다.
 - 새 버전을 올릴 때는 `android/app/build.gradle` 의 `versionCode` 를 올립니다.
 - 개인정보처리방침: `https://seungiljang.github.io/games/pixelkingdom-privacy.html` (games 저장소의 `pixelkingdom-privacy.html`). 광고·결제·이용 통계가 없다고 적혀 있으므로, 그런 것을 앱에 넣게 되면 방침부터 고칩니다.
+- 스토어 그림: 저장소의 `store/` 폴더에 있습니다. 스크린샷 7장(1920×1080), 기능 그래픽(1024×500), 아이콘(512×512). 게임 화면이 바뀌면 게임 폴더에서 `npm run store` 로 다시 찍습니다(Node 22 이상, Edge 나 Chrome 필요).
 
 ## 파일
 
