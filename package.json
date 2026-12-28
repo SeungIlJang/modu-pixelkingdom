@@ -1,0 +1,20 @@
+{
+  "name": "pixel-kingdom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "모두의 픽셀왕국 — 신라가 백제 · 고구려 · 당나라 순서로 싸워 삼국을 통일하는 타워 디펜스 (4장 24스테이지, 무사 17명)",
+  "type": "commonjs",
+  "scripts": {
+    "start": "python -m http.server 8137 --bind 127.0.0.1",
+    "sim": "node tools/sim.js",
+    "sim:all": "node tools/sim.js --all",
+    "check": "node tools/sim.js --check",
+    "tune": "node tools/sim.js --tune",
+    "probe": "node tools/probe.js",
+    "art": "node tools/buildart.js",
+    "prompts": "node tools/makeprompts.js",
+    "icons": "node tools/make-icons.js",
+    "dist": "node tools/build-dist.js",
+    "deploy": "node tools/build-dist.js && node tools/deploy-ota.js"
+  }
+}
