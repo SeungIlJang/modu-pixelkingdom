@@ -9,7 +9,8 @@
     "sync": "node tools/make-www.js && cap sync android",
     "open": "cap open android",
     "apk": "npm run sync && node tools/gradle.js assembleDebug --console=plain && node tools/name-apk.js",
-    "apk:name": "node tools/name-apk.js"
+    "apk:name": "node tools/name-apk.js",
+    "aab": "npm run sync && node tools/gradle.js bundleRelease --console=plain"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",

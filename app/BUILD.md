@@ -53,7 +53,19 @@ npm run apk
 
 ## 서명
 
-`npm run apk` 가 만드는 것은 디버그 서명 APK 입니다. 기기에 직접 깔아 시험하는 용도이고, 스토어에는 올릴 수 없습니다. 출시용은 출시 키로 서명한 빌드(`gradlew bundleRelease`)가 따로 필요하며, 키 저장소와 비밀번호는 이 폴더에 두지 않습니다.
+`npm run apk` 가 만드는 것은 디버그 서명 APK 입니다. 기기에 직접 깔아 시험하는 용도이고, 스토어에는 올릴 수 없습니다.
+
+스토어용(AAB)은 출시 키가 있는 PC 에서 만듭니다.
+
+```powershell
+npm run aab
+```
+
+결과물: `android/app/build/outputs/bundle/release/app-release.aab`
+
+- 서명 값은 `android/keystore.properties` 에 둡니다(다른 앱들과 같은 형식: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`). 이 파일과 키 저장소는 git 에 올라가지 않습니다. 파일이 없으면 서명 없이 빌드됩니다.
+- 새 버전을 올릴 때는 `android/app/build.gradle` 의 `versionCode` 를 올립니다.
+- 개인정보처리방침: `https://seungiljang.github.io/games/pixelkingdom-privacy.html` (games 저장소의 `pixelkingdom-privacy.html`). 광고·결제·이용 통계가 없다고 적혀 있으므로, 그런 것을 앱에 넣게 되면 방침부터 고칩니다.
 
 ## 파일
 

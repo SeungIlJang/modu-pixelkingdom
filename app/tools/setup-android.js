@@ -12,6 +12,7 @@
  *     4. 버전 이름
  *     5. Android SDK 위치 (local.properties — 없을 때만 만든다)
  *     6. 런처 아이콘 (../tools/make-icons.js)
+ *     7. 출시 서명 — android/keystore.properties 가 있으면 그 키로 서명한다(다른 앱들과 같은 형식)
  */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const HERE = path.join(__dirname, '..'), AND = path.join(HERE, 'android'), MAIN = path.join(AND, 'app', 'src', 'main');
@@ -98,5 +99,31 @@ if (!fs.existsSync(lp)) {
 
 // 6) 아이콘
 execFileSync(process.execPath, [path.join(HERE, '..', 'tools', 'make-icons.js')], { stdio: 'inherit' });
+
+// 7) 출시 서명. 값은 android/keystore.properties 에 둔다(storeFile, storePassword, keyAlias, keyPassword — git 에 올리지 않는다).
+//    파일이 없으면 서명 없이 빌드된다. 키와 비밀번호는 이 도구가 읽지도 쓰지도 않는다.
+edit(path.join(AND, 'app', 'build.gradle'), (s) => {
+  if (s.includes('keystore.properties')) return s;
+  const head = /apply plugin: 'com\.android\.application'\r?\n/, rel = /buildTypes \{\s*release \{/;
+  must(head.test(s) && rel.test(s), 'app/build.gradle 에서 서명 설정을 넣을 자리를 찾지 못했습니다');
+  return s.replace(head, (m) => m + `
+// 출시 서명 값: android/keystore.properties (git 제외). 없으면 서명 없이 빌드한다 — tools/setup-android.js 가 넣은 블록
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
+`).replace(rel, `signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (keystorePropsFile.exists()) signingConfig signingConfigs.release`);
+});
 
 console.log(done.length ? '고친 것:\n  ' + done.join('\n  ') : '이미 다 맞춰져 있습니다');
