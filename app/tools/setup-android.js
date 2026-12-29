@@ -13,7 +13,8 @@
  *     5. Android SDK 위치 (local.properties — 없을 때만 만든다)
  *     6. 런처 아이콘 (../tools/make-icons.js)
  *     7. 출시 서명 — android/keystore.properties 가 있으면 그 키로 서명한다(다른 앱들과 같은 형식)
- *     8. 앱 이름 — capacitor.config.json 의 appName 을 따른다(아이콘 아래 이름. `cap add` 뒤에는 저절로 바뀌지 않는다)
+ *     8. 앱 이름 — 설정의 앱 목록에 보이는 이름은 capacitor.config.json 의 appName,
+ *                  아이콘 아래 이름은 package.json 의 launcherName(없으면 appName)을 따른다. `cap add` 뒤에는 저절로 바뀌지 않는다
  */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const HERE = path.join(__dirname, '..'), AND = path.join(HERE, 'android'), MAIN = path.join(AND, 'app', 'src', 'main');
@@ -127,13 +128,15 @@ if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProp
             if (keystorePropsFile.exists()) signingConfig signingConfigs.release`);
 });
 
-// 8) 앱 이름
+// 8) 앱 이름. app_name 은 앱 전체의 이름(설정의 앱 목록), title_activity_main 은 시작 화면의 이름(아이콘 아래)이다.
+//    정식 이름이 길어서 아이콘 아래에는 짧은 이름을 따로 둔다.
 edit(path.join(MAIN, 'res', 'values', 'strings.xml'), (s) => {
-  const name = String(cfg.appName).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'");
-  for (const key of ['app_name', 'title_activity_main']) {
+  const xml = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'");
+  const names = { app_name: cfg.appName, title_activity_main: pkg.launcherName || cfg.appName };
+  for (const key in names) {
     const re = new RegExp('(<string name="' + key + '">)[^<]*(</string>)');
     must(re.test(s), 'strings.xml 에 ' + key + ' 가 없습니다');
-    s = s.replace(re, (m, a, b) => a + name + b);
+    s = s.replace(re, (m, a, b) => a + xml(names[key]) + b);
   }
   return s;
 });

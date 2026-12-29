@@ -7,7 +7,7 @@
 - 개인정보처리방침 URL: `https://seungiljang.github.io/games/pixelkingdom-privacy.html`
 - 빌드: OTA형(앱이 `seungiljang.github.io/games/pixelkingdom/` 을 불러옴) → 게임 수정은 games 저장소에 올리면 바로 반영
 - 광고·결제·이용 통계: 없음. 게임 안 글은 한국어만 있음.
-- 이름: 시즌 2를 다른 앱으로 만들기로 해서 시즌 1의 이름에 번호와 시대를 붙였다. 아이콘 아래 이름도 같다(`app/capacitor.config.json` 의 `appName` → `npm run setup`).
+- 이름: 시즌 2를 다른 앱으로 만들기로 해서 시즌 1의 이름에 번호와 시대를 붙였다. 아이콘 아래에는 짧게 「모두의픽국1」로 나온다(`app/package.json` 의 `launcherName` → `npm run setup`). 설정의 앱 목록에는 정식 이름이 나온다(`app/capacitor.config.json` 의 `appName`).
 
 글자 수는 `node tools/check-listing.js` 로 확인합니다.
 

@@ -1,6 +1,7 @@
 {
   "name": "pixel-kingdom-app",
   "version": "0.1.0",
+  "launcherName": "모두의픽국1",
   "private": true,
   "description": "모두의 픽셀왕국1-통일신라 — Capacitor Android 래퍼 (OTA: 앱은 사이트를 읽어 온다)",
   "scripts": {
