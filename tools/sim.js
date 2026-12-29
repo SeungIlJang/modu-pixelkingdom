@@ -7,6 +7,8 @@
  *   node tools/sim.js 7          7스테이지만(웨이브 표 포함)
  *   node tools/sim.js --tune     목표 난이도에 맞는 적 체력·현상금 보정을 찾아 src/data-tuning.js 에 기록
  *   node tools/sim.js --tune 4,5 웨이브를 바꾼 스테이지만 다시 맞춘다(나머지는 지금 값을 그대로 둔다)
+ *   node tools/sim.js --tune --keep  병사 체력을 지금 값보다 올리지 않고 다시 맞춘다. 기준을 벗어난 곳만 낮추고 적장만 새로 맞춘다
+ *                                (주문·업그레이드처럼 전 스테이지에 걸친 것을 고친 뒤, 게임이 크게 달라지지 않게 할 때)
  *   node tools/sim.js --all      난이도·실력별 결과표 5종
  *   node tools/sim.js --check    지도 검증(건설지 수, 경로 간격)
  */
@@ -255,7 +257,7 @@ function bsearch(lo, hi, n, ok) {
   return best;
 }
 const BOSS_MIN_PROG = 0.4; // 적장은 적어도 길의 이만큼은 걸어와야 한다(나오자마자 쓰러지면 적장이 아니다)
-function tune(only) {
+function tune(only, keep) {
   const out = {};
   const seeds = [1, 2, 3];
   for (const st of PK.STAGES) {
@@ -271,7 +273,10 @@ function tune(only) {
     // 2) 적 체력
     const lo = st.id <= 3 ? 20 : 18;
     st.bossMul = st.boss ? 0.02 : 1;
-    const hp = bsearch(0.3, 5, 12, (m) => { st.hpTune = m; return !!okAll(st, seeds, lo); });
+    const fits = (m) => { st.hpTune = m; return !!okAll(st, seeds, lo); };
+    // --keep: 지금 값이 아직 기준에 맞으면 그대로 두고, 아니면 그 아래에서만 찾는다(병사를 더 세게 만들지 않는다)
+    const prev = keep && PK.TUNING && PK.TUNING[st.id] ? PK.TUNING[st.id].hpTune : null;
+    const hp = prev === null ? bsearch(0.3, 5, 12, fits) : fits(prev) ? prev : bsearch(0.3, prev, 12, fits);
     if (hp === null) console.log('   ⚠ ' + st.id + ': 맞는 적 체력을 찾지 못해 0.3 을 씁니다');
     st.hpTune = hp === null ? 0.3 : hp;
     // 3) 보스 체력
@@ -301,7 +306,7 @@ function tune(only) {
 
 const args = require.main === module ? process.argv.slice(2) : ["--none"];
 if (args.includes('--check')) check();
-else if (args.includes('--tune')) { const t0 = Date.now(), pick = args[args.indexOf('--tune') + 1]; tune(/^[\d,]+$/.test(pick || '') ? pick.split(',').map(Number) : null); console.log('튜닝 ' + ((Date.now() - t0) / 1000).toFixed(0) + '초'); table({}, '보통 · 평범한 봇'); }
+else if (args.includes('--tune')) { const t0 = Date.now(), pick = args[args.indexOf('--tune') + 1]; tune(/^[\d,]+$/.test(pick || '') ? pick.split(',').map(Number) : null, args.includes('--keep')); console.log('튜닝 ' + ((Date.now() - t0) / 1000).toFixed(0) + '초'); table({}, '보통 · 평범한 봇'); }
 else if (args.includes('--all')) {
   table({}, '보통 · 평범한 봇 (조기 호출 없음)');
   table({ early: 3 }, '보통 · 평범한 봇 (적이 3 이하면 조기 호출)');
