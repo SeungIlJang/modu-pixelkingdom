@@ -1,4 +1,4 @@
-# 모두의 픽셀왕국 — Play 스토어 등록 문구
+# 모두의 픽셀왕국1-통일신라 — Play 스토어 등록 문구
 
 - 패키지명: `com.moduseries.pixelkingdom` · 퍼블리셔: 모두의시리즈 · 카테고리: 게임 > 전략
 - 버전: versionName `0.1.0` / versionCode `1` (`app/android/app/build.gradle`)
@@ -7,6 +7,7 @@
 - 개인정보처리방침 URL: `https://seungiljang.github.io/games/pixelkingdom-privacy.html`
 - 빌드: OTA형(앱이 `seungiljang.github.io/games/pixelkingdom/` 을 불러옴) → 게임 수정은 games 저장소에 올리면 바로 반영
 - 광고·결제·이용 통계: 없음. 게임 안 글은 한국어만 있음.
+- 이름: 시즌 2를 다른 앱으로 만들기로 해서 시즌 1의 이름에 번호와 시대를 붙였다. 아이콘 아래 이름도 같다(`app/capacitor.config.json` 의 `appName` → `npm run setup`).
 
 글자 수는 `node tools/check-listing.js` 로 확인합니다.
 
@@ -17,7 +18,7 @@
 ### 앱 이름 (최대 30자)
 
 ```
-모두의 픽셀왕국
+모두의 픽셀왕국1-통일신라
 ```
 
 ### 간단한 설명 (최대 80자)
@@ -29,7 +30,7 @@
 ### 자세한 설명 (최대 4000자)
 
 ```
-◆ 모두의 픽셀왕국 ◆
+◆ 모두의 픽셀왕국1-통일신라 ◆
 탑을 세우고 무사를 이끌어 삼국을 통일하세요. 신라가 백제, 고구려, 당나라와 차례로 싸워 나가는 픽셀 타워 디펜스입니다.
 
 길목에 탑을 짓고 몰려오는 적을 막아냅니다. 궁수탑·병영·법사탑·투석기 네 가지 탑을 강화하고, 마지막에는 두 갈래 중 하나로 특화합니다. 싸움터마다 무사 한 명을 데려가 직접 움직이고, 불벼락과 증원군으로 위기를 넘기세요.
@@ -79,7 +80,7 @@
 ### App name (max 30)
 
 ```
-Everyone's Pixel Kingdom
+Pixel Kingdom 1: Unified Silla
 ```
 
 ### Short description (max 80)
@@ -91,7 +92,7 @@ Build towers, lead 17 legendary warriors and unite Korea's Three Kingdoms.
 ### Full description (max 4000)
 
 ```
-◆ Everyone's Pixel Kingdom ◆
+◆ Pixel Kingdom 1: Unified Silla ◆
 Build towers, lead legendary warriors and unite the Three Kingdoms. A pixel tower defense game that follows Silla's wars with Baekje, Goguryeo and Tang China in the order they happened.
 
 Place towers along the road and hold back the waves. Upgrade four kinds of towers — Archer Tower, Barracks, Mage Tower and Catapult — and pick one of two specializations at the top. Bring one warrior to each battle, move them yourself, and turn the fight with a fire strike or reinforcements.

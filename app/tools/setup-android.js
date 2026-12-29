@@ -13,6 +13,7 @@
  *     5. Android SDK 위치 (local.properties — 없을 때만 만든다)
  *     6. 런처 아이콘 (../tools/make-icons.js)
  *     7. 출시 서명 — android/keystore.properties 가 있으면 그 키로 서명한다(다른 앱들과 같은 형식)
+ *     8. 앱 이름 — capacitor.config.json 의 appName 을 따른다(아이콘 아래 이름. `cap add` 뒤에는 저절로 바뀌지 않는다)
  */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const HERE = path.join(__dirname, '..'), AND = path.join(HERE, 'android'), MAIN = path.join(AND, 'app', 'src', 'main');
@@ -124,6 +125,17 @@ if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProp
     buildTypes {
         release {
             if (keystorePropsFile.exists()) signingConfig signingConfigs.release`);
+});
+
+// 8) 앱 이름
+edit(path.join(MAIN, 'res', 'values', 'strings.xml'), (s) => {
+  const name = String(cfg.appName).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'");
+  for (const key of ['app_name', 'title_activity_main']) {
+    const re = new RegExp('(<string name="' + key + '">)[^<]*(</string>)');
+    must(re.test(s), 'strings.xml 에 ' + key + ' 가 없습니다');
+    s = s.replace(re, (m, a, b) => a + name + b);
+  }
+  return s;
 });
 
 console.log(done.length ? '고친 것:\n  ' + done.join('\n  ') : '이미 다 맞춰져 있습니다');

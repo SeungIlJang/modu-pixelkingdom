@@ -2,7 +2,7 @@
   "name": "pixel-kingdom",
   "version": "1.0.0",
   "private": true,
-  "description": "모두의 픽셀왕국 — 신라가 백제 · 고구려 · 당나라 순서로 싸워 삼국을 통일하는 타워 디펜스 (4장 24스테이지, 무사 17명)",
+  "description": "모두의 픽셀왕국1-통일신라 — 신라가 백제 · 고구려 · 당나라 순서로 싸워 삼국을 통일하는 타워 디펜스 (4장 24스테이지, 무사 17명)",
   "type": "commonjs",
   "scripts": {
     "start": "python -m http.server 8137 --bind 127.0.0.1",

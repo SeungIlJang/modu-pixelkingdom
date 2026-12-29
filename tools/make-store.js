@@ -141,9 +141,10 @@ const PRELUDE = `
       big('tower', 'arrow', 112, 'position:absolute;left:138px;bottom:52px'),
       big('tower', 'bomb', 140, 'position:absolute;right:10px;bottom:52px'),
       big('tower', 'barracks', 112, 'position:absolute;right:138px;bottom:52px'),
-      el('div', 'position:absolute;left:0;right:0;top:58px;text-align:center;font-size:92px;font-weight:900;letter-spacing:-3px;line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.35)', ['모두의 ', el('span', 'color:#ffd166', ['픽셀왕국'])]),
-      el('div', 'position:absolute;left:0;right:0;top:172px;text-align:center;font-size:33px;font-weight:800;color:#dbe6f3;letter-spacing:-.5px', ['삼국 통일 타워 디펜스']),
-      el('div', 'position:absolute;left:0;right:0;top:224px;text-align:center;font-size:21px;font-weight:700;color:#9fb3c8', ['백제 → 고구려 → 당나라 · 무사 17명 · 24 스테이지']),
+      el('div', 'position:absolute;left:0;right:0;top:40px;text-align:center;font-size:88px;font-weight:900;letter-spacing:-3px;line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.35)', ['모두의 ', el('span', 'color:#ffd166', ['픽셀왕국1'])]),
+      el('div', 'position:absolute;left:0;right:0;top:142px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:36px;font-weight:900;letter-spacing:8px;text-indent:8px;line-height:1;color:#fff', [el('i', 'display:inline-block;width:54px;height:3px;background:#ffd166;opacity:.85'), '통일신라', el('i', 'display:inline-block;width:54px;height:3px;background:#ffd166;opacity:.85')]),
+      el('div', 'position:absolute;left:0;right:0;top:198px;text-align:center;font-size:28px;font-weight:800;color:#dbe6f3;letter-spacing:-.5px', ['삼국 통일 타워 디펜스']),
+      el('div', 'position:absolute;left:0;right:0;top:244px;text-align:center;font-size:20px;font-weight:700;color:#9fb3c8', ['백제 → 고구려 → 당나라 · 무사 17명 · 24 스테이지']),
       el('div', 'position:absolute;left:0;right:0;bottom:0;height:52px;background:#6b533b;border-top:8px solid #4b3a2a'),
       row,
     ]);
