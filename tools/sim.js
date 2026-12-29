@@ -10,7 +10,7 @@
  *   node tools/sim.js --tune --keep  병사 체력을 지금 값보다 올리지 않고 다시 맞춘다. 기준을 벗어난 곳만 낮추고 적장만 새로 맞춘다
  *                                (주문·업그레이드처럼 전 스테이지에 걸친 것을 고친 뒤, 게임이 크게 달라지지 않게 할 때)
  *   node tools/sim.js --all      난이도·실력별 결과표 5종
- *   node tools/sim.js --check    지도 검증(건설지 수, 경로 간격)
+ *   node tools/sim.js --check    지도 검증(건설지 수, 경로 간격)과 무사 합류 검증(적장은 물리친 스테이지에서 합류)
  */
 const path = require('path');
 const fs = require('fs');
@@ -191,6 +191,12 @@ function check() {
     if (msg.length) bad++;
   }
   console.log(bad ? bad + '개 스테이지 확인 필요' : '지도 검증 통과');
+  // 적장으로 나오는 무사는 그 적장을 물리친 스테이지를 끝내면 바로 합류한다(사용자가 정한 규칙)
+  const bossAt = {};
+  for (const st of PK.STAGES) for (const b of PK.stageBosses(st)) if (PK.ENEMIES[b].fig) bossAt[PK.ENEMIES[b].fig] = st.id;
+  const off = PK.HERO_ORDER.filter((id) => bossAt[id] && PK.HEROES[id].unlockAfter !== bossAt[id]);
+  console.log('합류   ', PK.HERO_ORDER.map((id) => PK.HEROES[id].name + ' ' + PK.HEROES[id].unlockAfter + (bossAt[id] ? '(적장)' : '')).join(' · '));
+  console.log(off.length ? '⚠ 적장을 물리친 스테이지와 합류 스테이지가 다르다: ' + off.map((id) => PK.HEROES[id].name + ' 적장 ' + bossAt[id] + ' / 합류 ' + PK.HEROES[id].unlockAfter).join(', ') : '무사 합류 검증 통과');
 }
 
 function table(cfg, label) {

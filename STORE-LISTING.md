@@ -46,7 +46,7 @@
 · 신라 — 김유신, 관창, 김춘추, 이사부, 진흥왕, 문무왕, 장보고
 · 백제 — 계백, 의자왕, 근초고왕
 · 고구려 — 연개소문, 을지문덕, 양만춘, 온달, 광개토대왕, 장수왕, 주몽
-· 백제와 고구려의 왕과 장군은 먼저 적장으로 만나고, 그 나라와의 싸움이 끝나면 한편이 됩니다.
+· 백제와 고구려의 왕과 장군은 먼저 적장으로 만나고, 물리치면 바로 한편이 됩니다.
 · 무사마다 기술이 두 가지이고, 레벨은 10까지 오릅니다.
 
 ■ 탑 4종과 특화 8종
@@ -107,7 +107,7 @@ Place towers along the road and hold back the waves. Upgrade four kinds of tower
 · Silla — Kim Yu-sin, Gwanchang, Kim Chun-chu, Isabu, King Jinheung, King Munmu, Jang Bogo
 · Baekje — Gyebaek, King Uija, King Geunchogo
 · Goguryeo — Yeon Gaesomun, Eulji Mundeok, Yang Manchun, Ondal, Gwanggaeto the Great, King Jangsu, Jumong
-· The kings and generals of Baekje and Goguryeo first appear as enemy bosses, then join you once that war is over.
+· The kings and generals of Baekje and Goguryeo first appear as enemy bosses, and each one joins you as soon as you defeat them.
 · Each warrior has two skills and levels up to 10.
 
 ■ Also
