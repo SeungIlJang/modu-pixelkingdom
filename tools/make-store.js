@@ -119,10 +119,10 @@ const PRELUDE = `
     g.gold = 180 + (sid * 37) % 260; g.lives = g.livesMax - (sid % 3);
     return g;
   }
-  // 적이 가장 몰린 곳에 불벼락(없으면 증원군)을 떨어뜨리고, 터지는 순간에서 멈춘다
+  // 적이 가장 몰린 곳에 불벼락(없으면 증원군)을 떨어뜨리고, 터지는 순간에서 멈춘다. 영웅이 불길에 가리지 않게 그 곁은 피한다
   async function strike(g) {
-    let best = null, bc = -1;
-    for (const e of g.enemies) { if (e.dead) continue; let c = 0; for (const f of g.enemies) if (!f.dead && Math.hypot(e.x - f.x, e.y - f.y) < 70) c++; if (c > bc) { bc = c; best = e; } }
+    let best = null, bc = -1; const h = g.hero;
+    for (const e of g.enemies) { if (e.dead || (h && !h.dead && Math.hypot(e.x - h.x, e.y - 25 - h.y) < 130)) continue; let c = 0; for (const f of g.enemies) if (!f.dead && Math.hypot(e.x - f.x, e.y - f.y) < 70) c++; if (c > bc) { bc = c; best = e; } }
     if (best && g.spells.meteor && g.spells.meteor.enabled) { g.spells.meteor.cdT = 0; g.castSpell('meteor', best.x, best.y); run(g, PK.SPELLS.meteor.delay + 0.12); }
     else if (best && g.spells.reinf && g.spells.reinf.enabled) { g.spells.reinf.cdT = 0; g.castSpell('reinf', best.x, best.y); run(g, 0.3); }
     freeze();
@@ -132,9 +132,9 @@ const PRELUDE = `
   function feature() {
     const R = PK.Render, el = (tag, css, kids) => { const e = document.createElement(tag); e.style.cssText = css; for (const k of kids || []) e.append(k); return e; };
     const big = (kind, id, size, css) => { const c = R.icon(kind, id, size); c.style.cssText += ';' + css; return c; };
-    const heroes = ['gwanchang', 'gyebaek', 'eulji', 'yushin', 'gwanggaeto', 'munmu', 'gaesomun'];
+    const heroes = ['gyebaek', 'eulji', 'yushin', 'gwanggaeto', 'gaesomun'];
     const row = el('div', 'position:absolute;left:252px;right:252px;bottom:44px;display:flex;justify-content:center;align-items:flex-end');
-    heroes.forEach((id, i) => { const mid = (heroes.length - 1) / 2, size = Math.round(116 - Math.abs(i - mid) * 9); row.append(big('hero', id, size, 'flex:none;margin:0 -14px')); });
+    heroes.forEach((id, i) => { const mid = (heroes.length - 1) / 2, size = Math.round(122 - Math.abs(i - mid) * 9); row.append(big('hero', id, size, 'flex:none;margin:0 -4px')); });
     const root = el('div', 'position:fixed;inset:0;z-index:99999;overflow:hidden;font-family:system-ui,"Malgun Gothic",sans-serif;color:#fff;background:linear-gradient(#141c29 0%,#1b2738 46%,#243650 100%)', [
       el('div', 'position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 34%,rgba(255,209,102,.16),transparent 70%)'),
       big('tower', 'mage', 140, 'position:absolute;left:10px;bottom:52px'),
