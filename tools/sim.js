@@ -9,14 +9,14 @@
  *   node tools/sim.js --tune 4,5 웨이브를 바꾼 스테이지만 다시 맞춘다(나머지는 지금 값을 그대로 둔다)
  *   node tools/sim.js --tune --keep  병사 체력을 지금 값보다 올리지 않고 다시 맞춘다. 기준을 벗어난 곳만 낮추고 적장만 새로 맞춘다
  *                                (주문·업그레이드처럼 전 스테이지에 걸친 것을 고친 뒤, 게임이 크게 달라지지 않게 할 때)
- *   node tools/sim.js --all      난이도·실력별 결과표 5종
+ *   node tools/sim.js --all      난이도·실력별 결과표 5종 (--all 3 처럼 번호를 주면 그 표 하나만 — 나눠서 한꺼번에 돌릴 때)
  *   node tools/sim.js --check    지도 검증(건설지 수, 경로 간격)과 무사 합류 검증(적장은 물리친 스테이지에서 합류)
  */
 const path = require('path');
 const fs = require('fs');
 global.window = global;
 const SRC = path.join(__dirname, '..', 'src');
-for (const f of ['util', 'data-enemies', 'data-towers', 'data-meta', 'data-stages', 'data-tuning', 'waves', 'engine']) {
+for (const f of ['util', 'data-enemies', 'data-towers', 'data-meta', 'data-stages', 'data-tuning', 'data-duel', 'waves', 'engine']) {
   const p = path.join(SRC, f + '.js');
   if (fs.existsSync(p)) require(p);
 }
@@ -157,6 +157,11 @@ function play(stage, cfg) {
       think = g.time + 0.5;
       spend();
       magic();
+      // 일기토(cfg.duel = 한 합을 이길 확률). 밸런스는 일기토를 하지 않는 봇으로 맞춘다 — 일기토는 덤이다
+      if (cfg.duel != null) for (const e of g.duelTargets()) if (e.d > 60 && g.duelStart(e)) {
+        while (g.duelRound()) { const ok = PK.DUEL.answer[g.duel.cur.tell]; g.duelAnswer(g.rnd() < cfg.duel ? ok : null); }
+        g.duelEnd();
+      }
       if (cfg.early && g.phase === 'interval' && g.enemies.length <= cfg.early) g.callWave();
     }
     g.update(dt);
@@ -314,11 +319,15 @@ const args = require.main === module ? process.argv.slice(2) : ["--none"];
 if (args.includes('--check')) check();
 else if (args.includes('--tune')) { const t0 = Date.now(), pick = args[args.indexOf('--tune') + 1]; tune(/^[\d,]+$/.test(pick || '') ? pick.split(',').map(Number) : null, args.includes('--keep')); console.log('튜닝 ' + ((Date.now() - t0) / 1000).toFixed(0) + '초'); table({}, '보통 · 평범한 봇'); }
 else if (args.includes('--all')) {
-  table({}, '보통 · 평범한 봇 (조기 호출 없음)');
-  table({ early: 3 }, '보통 · 평범한 봇 (적이 3 이하면 조기 호출)');
-  table({ skill: 0.85, starsPerStage: 1.5 }, '보통 · 서툰 봇 (골드 85%만 사용, 별 1.5개/판)');
-  table({ diff: 'easy', skill: 0.75, starsPerStage: 1 }, '쉬움 · 아주 서툰 봇 (골드 75%, 별 1개/판)');
-  table({ diff: 'hard' }, '어려움 · 평범한 봇');
+  const T = [
+    [{}, '보통 · 평범한 봇 (조기 호출 없음)'],
+    [{ early: 3 }, '보통 · 평범한 봇 (적이 3 이하면 조기 호출)'],
+    [{ skill: 0.85, starsPerStage: 1.5 }, '보통 · 서툰 봇 (골드 85%만 사용, 별 1.5개/판)'],
+    [{ diff: 'easy', skill: 0.75, starsPerStage: 1 }, '쉬움 · 아주 서툰 봇 (골드 75%, 별 1개/판)'],
+    [{ diff: 'hard' }, '어려움 · 평범한 봇'],
+  ];
+  const one = +args[args.indexOf('--all') + 1];
+  for (const t of one >= 1 && one <= T.length ? [T[one - 1]] : T) table(t[0], t[1]);
 }
 else if (args.length && !isNaN(+args[0])) {
   const st = PK.stageById(+args[0]);
