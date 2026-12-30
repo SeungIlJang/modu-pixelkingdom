@@ -13,9 +13,26 @@
   };
   PK.setMuted = function (v) { A.setMuted(v); Save.data.muted = !!v; Save.save(); };
 
+  // 화면 방향 고정 — 앱(Capacitor)에 ScreenOrientation 플러그인이 있을 때만 된다. 브라우저에서는 기기 설정을 따른다.
+  // 기기의 세로 고정이 켜져 있어도 앱 안에서 고른 방향으로 돌아간다.
+  PK.orient = {
+    MODES: { auto: ['자동', '기기를 따름'], land: ['가로', '넓은 전장'], port: ['세로', '한 손으로'] },
+    can() { const C = window.Capacitor; return !!(C && C.nativePromise && C.isPluginAvailable && C.isPluginAvailable('ScreenOrientation')); },
+    apply() {
+      if (!PK.orient.can()) return;
+      const m = Save.data.orient, C = window.Capacitor;
+      const p = m === 'land' ? C.nativePromise('ScreenOrientation', 'lock', { orientation: 'landscape' })
+        : m === 'port' ? C.nativePromise('ScreenOrientation', 'lock', { orientation: 'portrait' })
+        : C.nativePromise('ScreenOrientation', 'unlock', {});
+      if (p && p.catch) p.catch(() => {});
+    },
+    set(m) { Save.data.orient = m; Save.save(); PK.orient.apply(); },
+  };
+
   function boot() {
     Save.load();
     A.setMuted(Save.data.muted);
+    PK.orient.apply();
     PK.Stage.init();
     PK.Meta.init();
     PK.Meta.showTitle();

@@ -7,6 +7,7 @@
  *     icon-192.png, icon-512.png                       사이트(manifest.webmanifest)용
  *     app/android/.../mipmap-*\/ic_launcher*.png       안드로이드 런처용 — app/android 가 있을 때만
  *     app/android/.../values/ic_launcher_background.xml
+ *     native-ios/.../AppIcon.appiconset/AppIcon-512@2x.png  iOS 앱 아이콘 — native-ios 가 있을 때만
  *
  *   무사를 바꾸려면 HERO 를, 바탕색을 바꾸려면 BG·HALO 를 고친다.
  */
@@ -26,17 +27,21 @@ const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pa
 const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc = (b) => { let c = 0xffffffff; for (const v of b) c = crcT[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 const chunk = (t, d) => { const len = Buffer.alloc(4); len.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t, 'latin1'), d]), cb = Buffer.alloc(4); cb.writeUInt32BE(crc(td)); return Buffer.concat([len, td, cb]); };
-function png(n, px) {
-  const raw = Buffer.alloc((n * 4 + 1) * n);
-  for (let y = 0; y < n; y++) px.copy(raw, y * (n * 4 + 1) + 1, y * n * 4, (y + 1) * n * 4);
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(n, 0); ihdr.writeUInt32BE(n, 4); ihdr[8] = 8; ihdr[9] = 6;
+// opaque: 투명도 없는 RGB 로 쓴다 — iOS 앱 아이콘은 투명도가 있으면 안 된다
+function png(n, px, opaque) {
+  const bpp = opaque ? 3 : 4, raw = Buffer.alloc((n * bpp + 1) * n);
+  for (let y = 0; y < n; y++) {
+    if (!opaque) { px.copy(raw, y * (n * 4 + 1) + 1, y * n * 4, (y + 1) * n * 4); continue; }
+    for (let x = 0; x < n; x++) px.copy(raw, y * (n * 3 + 1) + 1 + x * 3, (y * n + x) * 4, (y * n + x) * 4 + 3);
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(n, 0); ihdr.writeUInt32BE(n, 4); ihdr[8] = 8; ihdr[9] = opaque ? 2 : 6;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
 /* ── 그리기 ──
  *   shape: 'full'(네모 가득) | 'round'(둥근 네모) | 'circle'(동그라미) | 'none'(바탕 없이 무사만)
  *   fill : 무사의 키가 아이콘 한 변에서 차지하는 비율(대략). 점이 뭉개지지 않게 정수 배로만 키운다. */
-function draw(n, shape, fill) {
+function draw(n, shape, fill, opaque) {
   const px = Buffer.alloc(n * n * 4);
   const over = (x, y, c, a) => { // 덧칠
     if (x < 0 || y < 0 || x >= n || y >= n || a <= 0) return;
@@ -68,12 +73,16 @@ function draw(n, shape, fill) {
     if (ch === '.') return; const c = rgb(sp.pal[ch]);
     for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) over(x0 + rx * k + dx, y0 + ry * k + dy, c, 1);
   }));
-  return png(n, px);
+  return png(n, px, opaque);
 }
 
 const out = [];
 const write = (file, buf) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, buf); out.push(path.relative(ROOT, file).replace(/\\/g, '/')); };
 for (const n of [192, 512]) write(path.join(ROOT, 'icon-' + n + '.png'), draw(n, 'full', 0.56));
+
+// iOS 앱 아이콘(1024, 투명도 없음) — native-ios 가 있을 때만
+const IOS_ICON = path.join(ROOT, 'native-ios', 'ios', 'App', 'App', 'Assets.xcassets', 'AppIcon.appiconset');
+if (fs.existsSync(IOS_ICON)) write(path.join(IOS_ICON, 'AppIcon-512@2x.png'), draw(1024, 'full', 0.56, true));
 
 const RES = path.join(ROOT, 'app', 'android', 'app', 'src', 'main', 'res');
 if (fs.existsSync(RES)) {

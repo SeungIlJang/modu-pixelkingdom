@@ -6,6 +6,11 @@ node_modules/
 dist/
 app/www/
 
+# iOS App Store build outputs
+ios-web/www/
+native-ios/node_modules/
+.derived-ios/
+
 # 빌드 결과물
 *.apk
 *.aab
@@ -20,3 +25,5 @@ app/android/local.properties
 *.keystore
 keystore.properties
 .env
+.derived-ios-archive/
+.derived-ios-device/

@@ -137,7 +137,8 @@ canvas.ic, canvas.glyph { display: block; flex: none; }
 .field > canvas, .field > #overlay { grid-area: 1 / 1; }
 #cv { display: block; touch-action: none; cursor: pointer; }
 #overlay { position: relative; pointer-events: none; overflow: hidden; }
-.popup, .tip, .toast, .armhint { pointer-events: auto; }
+/* 안내 글과 알림은 전장 위에 떠 있어도 손길을 막지 않는다 — 그 안의 단추만 눌린다 */
+.popup, .tip button, .armhint button { pointer-events: auto; }
 
 .banner { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%) scale(.88); opacity: 0; transition: opacity .25s, transform .25s; padding: 10px 28px; border-radius: 14px;
   background: rgba(10, 14, 20, .8); border: 1px solid var(--line2); text-align: center; white-space: nowrap; }
@@ -200,9 +201,10 @@ canvas.ic, canvas.glyph { display: block; flex: none; }
 #overlay.small .toast-txt small { display: none; }
 /* 작은 화면에서는 건설·강화 창을 탑 옆이 아니라 전장 칸의 아래쪽에 붙인다.
    칸 밖으로는 나가지 않는다 — 아래 막대(가로 폰은 오른쪽 기둥)의 증원군·기술 버튼을 가리면 누를 수 없다. */
-.popup.dock { left: 6px; right: 6px; top: auto; bottom: 6px; width: auto; padding: 8px; max-height: calc(100% - 12px); overflow: auto; }
-.popup.dock.at-top { top: 6px; bottom: auto; }
-.popup.dock .pp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 폰: 건설 창은 전장 밖에 놓인다 — 전장과 다른 건설지를 가리지 않는다. 가로는 오른쪽 기둥의 아래쪽, 세로(.below)는 아래 막대 위. */
+.popup.inside.below { left: 0; width: auto; max-height: 70%; border-radius: 14px 14px 0 0; border-width: 1px 0 0; }
+.popup.inside.below .pp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.popup.inside { left: auto; right: 0; top: auto; bottom: 0; width: var(--side, 212px); max-height: 100%; overflow: auto; padding: 8px; border-radius: 14px 0 0 0; border-width: 1px 0 0 1px; box-shadow: 0 -8px 24px rgba(0, 0, 0, .5); }
 
 .bar { display: flex; gap: 10px; align-items: stretch; padding: 8px 10px; min-height: 76px; background: linear-gradient(#161d28, #121821); border-top: 1px solid var(--line); }
 .hero-card { display: flex; gap: 10px; align-items: center; padding-right: 10px; border-right: 1px solid var(--line); }
@@ -265,8 +267,11 @@ canvas.ic, canvas.glyph { display: block; flex: none; }
 .pv-en.boss { border-color: #d94a6a; color: #ff9db0; }
 
 /* ── 모달 ── */
-.modal-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 12px; background: rgba(5, 8, 12, .74); animation: fade .15s; }
-.modal { width: min(520px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid #40506a; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); animation: popin .16s; }
+/* 어두운 바탕은 화면 끝까지 덮고, 창은 노치·홈 막대를 피해 안전 영역 안에 놓인다 */
+.modal-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+  padding: calc(12px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) calc(12px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)))
+    calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))) calc(12px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px))); background: rgba(5, 8, 12, .74); animation: fade .15s; }
+.modal { width: min(520px, 100%); max-height: calc(100vh - 24px - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); max-height: calc(100dvh - 24px - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); display: flex; flex-direction: column; background: var(--panel); border: 1px solid #40506a; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); animation: popin .16s; }
 .modal.wide { width: min(880px, 100%); }
 .modal.small { width: min(450px, 100%); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 8px 18px; }
@@ -666,13 +671,20 @@ button.en-chip:hover { border-color: #fff; }
 }
 /* ── 낮은 화면(가로 폰): 아래 막대를 오른쪽 기둥으로 ── */
 @media (max-height: 520px) and (orientation: landscape) {
-  #scr-stage.on { grid-template-columns: minmax(0, 1fr) 212px; grid-template-rows: auto minmax(0, 1fr); }
-  .hud { grid-column: 1 / -1; padding: 4px 8px; }
+  /* 전장이 화면 높이를 다 쓰고, 위 막대(이름·목숨·골드·웨이브)와 아래 막대가 오른쪽 기둥에 모인다.
+     기둥 너비(--side)는 전장을 놓고 남는 만큼으로 ui-stage.js 의 layout() 이 정한다. */
+  #scr-stage.on { grid-template-columns: minmax(0, 1fr) var(--side, 212px); grid-template-rows: auto minmax(0, 1fr); }
+  .field { grid-column: 1; grid-row: 1 / 3; }
+  .hud { grid-column: 2; grid-row: 1; flex-wrap: wrap; gap: 5px; padding: 6px 8px; border-left: 1px solid var(--line); }
+  .hud::before { content: ''; flex: 0 0 100%; height: 0; order: 2; }   /* 줄 바꿈: 이름 줄 / 칩 줄 / 웨이브 단추 줄 */
+  .hud-name { flex: 1 1 0; font-size: 13.5px; }
+  #btn-speed, #btn-pause { order: 1; }
+  .hud .chip { order: 3; flex: 1 1 auto; justify-content: center; gap: 4px; padding: 3px 6px; font-size: 13.5px; }
+  .hud .gap { display: block; flex: 0 0 100%; height: 0; order: 4; }
   .hbtn { width: 32px; height: 32px; }
-  .wavebtn { height: 32px; min-width: 170px; font-size: 13px; }
-  .chip { padding: 3px 9px; }
+  .wavebtn { order: 5; flex: 1 1 100%; min-width: 0; height: 36px; padding: 0 6px; font-size: 13px; }
   /* 기둥: [얼굴 · 이름과 체력 · 쉬는 영웅] / 기술 / 주문 / 미리보기 */
-  .bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: start; gap: 6px; padding: 6px 8px; min-height: 0; overflow: auto; border-top: 0; border-left: 1px solid var(--line); }
+  .bar { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: start; gap: 6px; padding: 6px 8px; min-height: 0; overflow: auto; border-top: 0; border-left: 1px solid var(--line); }
   .hero-card:not(.off) { display: contents; }
   .hero-face { width: 50px; height: 50px; }
   .hero-face .ic { width: 40px !important; height: 40px !important; }
@@ -721,25 +733,7 @@ button.en-chip:hover { border-color: #fff; }
   .modal.res .modal-foot { padding-top: 7px; padding-bottom: 9px; }
   .modal.res .btn.big { padding: 10px 22px; font-size: 16px; }
   .xpbox { margin: 6px 0; }
-  .xp { padding: 5px 8px; }
-  /* 가로 폰: 창을 전장 칸의 구석(고른 탑의 반대쪽)에 붙인다. 내용이 길어 칸 높이를 넘으면(.wide — 특화 선택 등)
-     낮고 넓게 편다: 윗줄에 탑 정보와 판매, 아랫줄에 고를 것을 나란히. 스크롤 없이 단추가 다 보여야 한다. */
-  .popup.dock { left: auto; width: 200px; }
-  .popup.dock.at-left { left: 6px; right: auto; }
-  .popup.dock .pp-grid { grid-template-columns: 1fr 1fr; }
-  .popup.dock .pp-act { padding: 8px 2px; letter-spacing: -.4px; white-space: nowrap; }
-  .popup.dock.wide .pp-act { padding: 8px 10px; }
-  .popup.dock.wide { width: min(calc(100% - 12px), 560px); }
-  .popup.dock.wide .pp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .popup.dock.wide.tw.on { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-  .popup.dock.wide.tw > * { margin: 0; }
-  .popup.dock.wide.tw > .pp-head { flex: none; }
-  .popup.dock.wide.tw > .pp-stat { flex: 1 1 80px; min-width: 0; }
-  .popup.dock.wide.tw > .pp-row { order: 1; flex: none; white-space: nowrap; }
-  .popup.dock.wide.tw > .pp-title { order: 2; flex: 0 0 100%; }
-  .popup.dock.wide.tw > .pp-wide.spec { order: 3; flex: 1 1 0; min-width: 0; width: auto; align-self: stretch; }
-  .popup.dock.wide.tw > .pp-wide.up, .popup.dock.wide.tw > .pp-note { order: 3; flex: 1 1 100%; }
-  .title-sky, .title-crest { display: none; }
+  .xp { padding: 5px 8px; }  .title-sky, .title-crest { display: none; }
   .title-box { margin-bottom: 60px; padding: 8px; }
   .title-name { margin-top: 0; font-size: 38px; }
   .title-sub { margin-bottom: 12px; }

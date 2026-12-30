@@ -285,9 +285,8 @@
     const t = PK.ENEMIES[type];
     if (t.hidden || Save.data.seen[type]) return;
     Save.data.seen[type] = 1; Save.save();
-    const card = el('button', { class: 'toast' + (t.boss ? ' boss' : ''), type: 'button' }, R.icon('enemy', type, 44),
+    const card = el('div', { class: 'toast' + (t.boss ? ' boss' : '') }, R.icon('enemy', type, 44),
       el('span', { class: 'toast-txt' }, el('em', { text: t.boss ? '적장' : '새로운 적' }), el('b', { text: t.name }), el('span', { text: t.desc }), el('small', { text: '대처: ' + t.tip })));
-    card.addEventListener('click', () => card.remove());
     dom.toasts.appendChild(card);
     while (dom.toasts.children.length > 2) dom.toasts.firstChild.remove();
     setTimeout(() => card.remove(), 10000);
@@ -559,17 +558,7 @@
   // 창은 전장 칸(field) 안에 놓인다. 좌표는 그 안의 캔버스(overlay) 기준이라 캔버스가 놓인 자리만큼 더한다.
   function placePopup(ax, ay) {
     const p = dom.popup, o = dom.overlay, sc = R.cssScale(), W = o.clientWidth, H = o.clientHeight;
-    if (p.classList.contains('dock')) {            // 작은 화면: 칸 가장자리에 붙는다(자리와 모양은 styles.css)
-      p.style.left = p.style.top = '';
-      p.classList.remove('wide', 'at-top');
-      p.classList.toggle('at-left', ax * sc > W / 2);                       // 가로 폰: 고른 탑의 반대쪽 구석
-      if (p.scrollHeight > p.clientHeight + 1) p.classList.add('wide');     // 가로 폰: 길어서 스크롤이 생기면 넓게 편다
-      // 아래에 두면 고른 탑이 가려지고 위에 두면 안 가려질 때만 위로 올린다
-      const q = o.getBoundingClientRect(), x = q.left + ax * sc, y = q.top + ay * sc, m = 26;
-      const covers = () => { const r = p.getBoundingClientRect(); return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
-      if (covers()) { p.classList.add('at-top'); if (covers()) p.classList.remove('at-top'); }
-      return;
-    }
+    if (p.classList.contains('inside')) { p.style.left = p.style.top = ''; return; }   // 폰: 전장 밖에 놓인다(자리와 모양은 styles.css)
     const w = p.offsetWidth, h = p.offsetHeight, cx = ax * sc, cy = ay * sc, m = 4;
     const fitX = (x) => PK.clamp(x, m, Math.max(m, W - w - m)), fitY = (y) => PK.clamp(y, m, Math.max(m, H - h - m));
     let left, top;
@@ -758,9 +747,10 @@
   /* ── 입력 ── */
   function onTap(p) {
     if (!game || game.over) return;
-    // 작은 화면에서는 손가락에 맞춰 넉넉하게 잡되, 영웅을 고른 동안에는 이동 명령이 우선이다
+    // 작은 화면에서는 손가락에 맞춰 넉넉하게 잡는다. 영웅을 고른 동안에는 이동 명령과 겹치므로 건설지를 조금 좁게 잡되,
+    // 손가락으로 누를 수 있는 크기는 남긴다(너무 좁으면 탑을 지으려던 손길이 영웅 이동이 되어 버린다).
     const sc = R.cssScale() || 1, heroSel = !!(ui.sel && ui.sel.kind === 'hero');
-    const tol = heroSel ? 24 : PK.clamp((touch ? 30 : 20) / sc, 22, 46);
+    const tol = PK.clamp((touch ? 30 : 20) / sc, 22, 46), spotTol = heroSel ? Math.max(24, tol * 0.7) : tol;
     const a = ui.arm;
     if (a) {
       if (a.kind === 'spell') { if (game.castSpell(a.id, p.x, p.y)) { ui.arm = null; updateArmHint(); } else deny(); }
@@ -771,10 +761,11 @@
       }
       return;
     }
-    const h = game.hero;
-    if (h && !h.dead && PK.dist(p.x, p.y, h.x, h.y) <= Math.max(h.r + 8, tol * 0.75)) { selectHero(); return; }
-    let best = null, bd = tol;
+    let best = null, bd = spotTol;
     for (const s of game.spots) { const d = PK.dist(p.x, p.y, s.x, s.y - (s.tower ? 6 : 0)); if (d < bd) { bd = d; best = s; } }
+    // 영웅이 건설지 곁에 서 있을 때는 더 가까운 쪽을 고른다(영웅이 늘 먼저면 그 곁의 터에 탑을 지을 수 없다)
+    const h = game.hero, hd = h && !h.dead ? PK.dist(p.x, p.y, h.x, h.y) : Infinity;
+    if (h && hd <= Math.max(h.r + 8, tol * 0.75) && (!best || hd <= bd)) { selectHero(); return; }
     if (best) {
       const sel = best.tower ? { kind: 'tower', ref: best.tower } : { kind: 'spot', ref: best };
       if (ui.sel && ui.sel.ref === sel.ref) select(null); else select(sel);
@@ -785,21 +776,33 @@
     if (heroSel) { game.heroMove(p.x, p.y); return; }
     if (ui.sel) select(null);
   }
+  // 가로 폰(낮은 화면): 위 막대와 아래 막대를 오른쪽 기둥으로 모으고 전장이 화면 높이를 다 쓴다.
+  // 기둥 너비는 전장을 놓고 남는 만큼 — 양옆에 빈 띠가 생기지 않는다. 건설 창도 그 기둥 안에 놓는다.
+  const SIDE_MQ = window.matchMedia('(max-height: 520px) and (orientation: landscape)'), SIDE_MIN = 196, SIDE_MAX = 320;
   function layout() {
+    const scr = dom.scr, side = SIDE_MQ.matches;
+    if (side && scr.clientWidth) {
+      const aw = scr.clientWidth, cw = Math.min(aw - SIDE_MIN, Math.floor((scr.clientHeight * PK.W) / PK.H));
+      scr.style.setProperty('--side', PK.clamp(aw - cw, SIDE_MIN, SIDE_MAX) + 'px');
+    }
     const f = dom.field, fw = f.clientWidth, fh = f.clientHeight;
     if (!fw || !fh) return;
     const w = Math.max(160, Math.floor(Math.min(fw, (fh * PK.W) / PK.H))), h = Math.floor((w * PK.H) / PK.W);
     R.resize(w, h);
     dom.overlay.style.width = w + 'px'; dom.overlay.style.height = h + 'px';
     dom.overlay.classList.toggle('small', w < 620);
-    dom.popup.classList.toggle('dock', w < 620);
+    // 건설 창: 넓은 화면에서는 고른 자리 곁에 뜨고, 폰에서는 전장 밖(가로: 오른쪽 기둥, 세로: 아래 막대 위)에 놓여 건설지를 가리지 않는다
+    const below = !side && w < 620, host = side || below ? scr : dom.field;
+    if (dom.popup.parentNode !== host) host.appendChild(dom.popup);
+    dom.popup.classList.toggle('inside', side || below);
+    dom.popup.classList.toggle('below', below);
     if (game && ui.sel && dom.popup.classList.contains('on')) placePopup(ui.sel.ref.x, ui.sel.ref.y);
   }
 
   function init() {
     const ids = { name: 'hud-name', lives: 'hud-lives', gold: 'hud-gold', wave: 'hud-wave', chipLife: 'chip-life', chipGold: 'chip-gold', btnWave: 'btn-wave', btnSpeed: 'btn-speed',
       btnPause: 'btn-pause', btnMenu: 'btn-menu', field: 'field', cv: 'cv', overlay: 'overlay', banner: 'banner', tip: 'tip', toasts: 'toasts', armhint: 'armhint', paused: 'paused',
-      popup: 'popup', heroCard: 'hero-card', spells: 'spells', preview: 'preview', bar: 'bar', duelbox: 'duelbox', bench: 'bench' };
+      popup: 'popup', heroCard: 'hero-card', spells: 'spells', preview: 'preview', bar: 'bar', duelbox: 'duelbox', bench: 'bench', scr: 'scr-stage' };
     for (const k in ids) dom[k] = document.getElementById(ids[k]);
     R.init(dom.cv);
     dom.btnWave.addEventListener('click', callWave);
@@ -809,6 +812,7 @@
     dom.cv.addEventListener('pointerdown', (e) => {
       if (e.button === 2) { cancel(); return; }
       touch = e.pointerType === 'touch';
+      for (const t of Array.from(dom.toasts.children)) { const r = t.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) t.remove(); }
       const p = R.toLogical(e);
       ui.pointer = p;
       onTap(p);
@@ -819,6 +823,7 @@
     // 버튼에 초점이 남아 있으면 Space(웨이브 호출)가 그 버튼까지 누르게 되므로 바로 풀어 준다
     document.getElementById('scr-stage').addEventListener('click', () => { const a = document.activeElement; if (a && a.tagName === 'BUTTON') a.blur(); });
     window.addEventListener('resize', layout);
+    if (SIDE_MQ.addEventListener) SIDE_MQ.addEventListener('change', layout);
     if (window.ResizeObserver) new ResizeObserver(layout).observe(dom.field);
     window.addEventListener('keydown', (e) => {
       if (U.screen !== 'stage' || !game || U.modalOpen() || e.repeat) return;

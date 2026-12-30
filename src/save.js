@@ -19,6 +19,7 @@
       tips: {},              // 본 안내
       muted: false,
       speed: 1,
+      orient: 'auto',        // 화면 방향: auto(기기를 따름) | land(가로) | port(세로) — 앱에서만 쓴다
       playSec: 0,
       ending: false,
       duels: {},             // 일기토에서 이긴 횟수 { [적장]: n }
@@ -59,7 +60,7 @@
       return S.data;
     },
     save() { try { localStorage.setItem(KEY, JSON.stringify(S.data)); } catch (e) { /* 무시 */ } },
-    reset() { const m = S.data.muted; S.data = fresh(); S.data.muted = m; S.save(); },
+    reset() { const m = S.data.muted, o = S.data.orient; S.data = fresh(); S.data.muted = m; S.data.orient = o; S.save(); },
     hasProgress() { return Object.keys(S.data.stages).length > 0; },
 
     stageStars(id) { return (S.data.stages[id] && S.data.stages[id].stars) || 0; },

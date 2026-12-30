@@ -521,6 +521,15 @@
       body.innerHTML = '';
       body.appendChild(el('h3', { text: '소리' }));
       body.appendChild(U.btn(A.isMuted() ? '꺼짐 — 눌러서 켜기' : '켜짐 — 눌러서 끄기', 'ghost wide', () => { PK.setMuted(!A.isMuted()); draw(); }));
+      if (PK.orient.can()) {
+        body.appendChild(el('h3', { text: '화면 방향' }));
+        const os = el('div', { class: 'seg' });
+        for (const id in PK.orient.MODES) {
+          const M = PK.orient.MODES[id];
+          os.appendChild(el('button', { class: 'seg-btn' + (d.orient === id ? ' on' : ''), type: 'button', onclick: () => { A.play('ui'); PK.orient.set(id); draw(); } }, el('span', null, el('b', { text: M[0] }), el('small', { text: M[1] }))));
+        }
+        body.appendChild(os);
+      }
       body.appendChild(el('h3', { text: '난이도' }));
       const seg = el('div', { class: 'seg' });
       for (const id in PK.DIFFS) {
