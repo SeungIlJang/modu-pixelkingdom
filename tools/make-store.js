@@ -90,7 +90,7 @@ const PRELUDE = `
   }
   // 건설지를 돌아가며 채우고, when 이 참이 되는 순간까지 싸움을 빨리 돌린다
   async function battle(sid, o) {
-    if (o.hero && S.heroUnlocked(o.hero)) D.hero = o.hero;
+    if (o.hero && S.heroUnlocked(o.hero)) S.setParty(0, o.hero); // 먼저 나설 영웅. 나머지 자리는 저장된 명단 그대로
     PK.Stage.start(sid); await sleep(600);
     const g = PK.Stage.game(), types = PK.TOWER_ORDER.filter((t) => g.canBuild(t));
     g.gold = 1e6;

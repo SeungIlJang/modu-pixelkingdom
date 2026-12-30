@@ -52,7 +52,9 @@ function play(stage, cfg) {
   const meta = cfg.meta || metaFor(stage.id, cfg.starsPerStage);
   const caps = PK.stageCaps(stage.id);
   const hero = caps.hero ? { id: cfg.heroId || PK.HERO_ORDER[0], level: meta.heroLevel } : null;
-  const g = new PK.Game(stage, { mods: PK.computeMods(meta.upg), diff: cfg.diff || 'normal', hero, quiet: true, seed: cfg.seed || 1 });
+  // 밸런스의 기준은 김유신 혼자 나가는 봇이다. cfg.party = [영웅…] 이면 셋이 교대하며 싸운다
+  const party = caps.hero && cfg.party ? cfg.party.map((id) => ({ id, level: meta.heroLevel })) : null;
+  const g = new PK.Game(stage, { mods: PK.computeMods(meta.upg), diff: cfg.diff || 'normal', hero, party, quiet: true, seed: cfg.seed || 1 });
   const cov = g.spots.map((s) => coverage(g, s.x, s.y, 135));
   const share = { arrow: 0.34, mage: 0.26, bomb: 0.2, barracks: 0.2 };
   const types = PK.TOWER_ORDER.filter((t) => g.canBuild(t));
@@ -131,6 +133,14 @@ function play(stage, cfg) {
       let lead = null;
       for (const e of g.enemies) if (!e.dead && !e.unblockable && (!lead || e.path.total - e.d < lead.path.total - lead.d)) lead = e;
       if (lead) { const p = lead.path.pos(Math.min(lead.path.total - 10, lead.d + 40)); g.castSpell('reinf', p.x, p.y); }
+    }
+    // 교대: 많이 다쳤거나, 쓸 기술이 없는데 밖에는 기술이 준비된 영웅이 있으면 바꾼다
+    if (g.party.length > 1 && g.enemies.length) {
+      const ready = (u) => u.skills.some((s) => s.unlocked && s.cdT <= 0), now = g.hero;
+      if (now.dead || now.hp < now.hpMax * 0.35 || !ready(now)) {
+        const i = g.party.findIndex((u, k) => g.canSwap(k) && u.hp > u.hpMax * 0.5 && ready(u));
+        if (i >= 0) g.heroSwap(i);
+      }
     }
     const h = g.hero;
     if (h && !h.dead) {
