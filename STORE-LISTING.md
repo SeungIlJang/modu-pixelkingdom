@@ -1,7 +1,7 @@
 # 모두의 픽셀왕국1-통일신라 — Play 스토어 등록 문구
 
 - 패키지명: `com.moduseries.pixelkingdom` · 퍼블리셔: 모두의시리즈 · 카테고리: 게임 > 전략
-- 버전: versionName `0.1.0` / versionCode `1` (`app/android/app/build.gradle`)
+- 버전: versionName `1.0.0` / versionCode `1` (`app/android/app/build.gradle`)
 - AAB: `app` 폴더에서 `npm run aab` → `app/android/app/build/outputs/bundle/release/app-release.aab` (자세한 것은 `app/BUILD.md`)
 - 그림: `store/pixelkingdom-icon-512.png` · `store/pixelkingdom-feature-1024x500.png` · `store/pixelkingdom-shot1.png` ~ `shot7.png` (1920×1080, 가로)
 - 개인정보처리방침 URL: `https://seungiljang.github.io/games/pixelkingdom-privacy.html`
@@ -60,11 +60,11 @@
 ■ 그 밖에
 · 적 25종과 적장 13명 — 색이 아니라 모양으로 구분됩니다
 · 별을 모아 사는 업그레이드, 난이도 3단계(쉬움·보통·어려움), 도감
-· 세로·가로 화면 모두 지원, 자동 저장
+· 가로 화면, 자동 저장
 · 광고와 결제가 없습니다
 
 ※ 싸움의 순서와 싸움터 이름은 역사를 따랐지만, 왕과 장군은 시대를 가리지 않고 한자리에 모았습니다. 역사 고증 자료는 아닙니다.
-※ 인터넷 연결이 필요합니다.
+※ 처음 실행할 때 인터넷 연결이 필요합니다. 한 번 연 뒤에는 인터넷이 없어도 열립니다.
 ```
 
 ### 출시 노트 (최대 500자)
@@ -118,12 +118,12 @@ Place towers along the road and hold back the waves. Upgrade four kinds of tower
 · 4 towers with 8 final specializations
 · 25 enemy types and 13 bosses, told apart by shape rather than color
 · Upgrades bought with stars, 3 difficulty levels, an encyclopedia
-· Portrait and landscape, auto-save
+· Landscape, auto-save
 · No ads, no in-app purchases
 
 * All in-game text is in Korean.
 * The order of the wars and the battlefield names follow history, but kings and generals from different eras appear together. This is not a historical reference.
-* Requires an internet connection.
+* Needs an internet connection the first time you open it. After that it also opens offline.
 ```
 
 ### Release notes (max 500)
