@@ -16,7 +16,7 @@ const path = require('path');
 const fs = require('fs');
 global.window = global;
 const SRC = path.join(__dirname, '..', 'src');
-for (const f of ['util', 'data-enemies', 'data-towers', 'data-meta', 'data-stages', 'data-tuning', 'data-duel', 'waves', 'engine']) {
+for (const f of ['util', 'data-enemies', 'data-towers', 'data-meta', 'data-stages', 'data-tuning', 'data-duel', 'waves', 'skills', 'engine']) {
   const p = path.join(SRC, f + '.js');
   if (fs.existsSync(p)) require(p);
 }
@@ -47,13 +47,15 @@ function coverage(g, x, y, R) {
   return c;
 }
 
+const autoParty = (sid) => ['yushin'].concat(PK.HERO_ORDER.filter((id) => id !== 'yushin' && PK.HEROES[id].unlockAfter < sid).slice(-2));
 function play(stage, cfg) {
   cfg = cfg || {};
   const meta = cfg.meta || metaFor(stage.id, cfg.starsPerStage);
   const caps = PK.stageCaps(stage.id);
   const hero = caps.hero ? { id: cfg.heroId || PK.HERO_ORDER[0], level: meta.heroLevel } : null;
-  // 밸런스의 기준은 김유신 혼자 나가는 봇이다. cfg.party = [영웅…] 이면 셋이 교대하며 싸운다
-  const party = caps.hero && cfg.party ? cfg.party.map((id) => ({ id, level: meta.heroLevel })) : null;
+  // 병사 체력의 기준은 김유신 혼자 나가는 봇이다. cfg.party = [영웅…] 이면 셋이 교대하며 싸운다('auto' = 김유신과, 가장 나중에 합류한 두 명)
+  const ids = cfg.party === 'auto' ? autoParty(stage.id) : cfg.party;
+  const party = caps.hero && ids ? ids.map((id) => ({ id, level: meta.heroLevel })) : null;
   const g = new PK.Game(stage, { mods: PK.computeMods(meta.upg), diff: cfg.diff || 'normal', hero, party, quiet: true, seed: cfg.seed || 1 });
   const cov = g.spots.map((s) => coverage(g, s.x, s.y, 135));
   const share = { arrow: 0.34, mage: 0.26, bomb: 0.2, barracks: 0.2 };
@@ -121,6 +123,31 @@ function play(stage, cfg) {
     }
     return best;
   }
+  // 봇이 기술을 쓰는 때: 쓸 만하면 누를 곳을, 아니면 null 을 돌려준다
+  function when(h, d) {
+    const here = { x: h.x, y: h.y }, near = (R, n) => { let k = 0; for (const e of g.enemies) if (dist(h.x, h.y, e.x, e.y) <= R) k++; return k >= n; };
+    const spot = (R, range, n) => { const c = cluster(R, (e) => dist(h.x, h.y, e.x, e.y) <= range); return c && c.n >= n ? c : null; };
+    const big = g.enemies.some((e) => (e.boss || e.captain) && dist(h.x, h.y, e.x, e.y) <= (d.range || d.radius || d.reach || 170));
+    switch (d.kind) {
+      case 'aoe': return d.self ? (near(d.radius, 2) ? here : null) : spot(d.radius, d.range, 3) || (d.pct && big ? spot(d.radius, d.range, 1) : null);
+      case 'guard': return h.hp < h.hpMax * 0.5 ? here : null;
+      case 'haste': return near(170, 1) ? here : null;
+      case 'flurry': return near(d.radius, 2) || big ? here : null;
+      case 'fear': case 'push': return near(d.radius, 3) ? here : null;
+      case 'throw': return near(d.reach, 1) ? here : null;
+      case 'dash': return g.enemies.some((e) => !e.flying && e.d > e.path.total * 0.25) ? here : null;
+      case 'line': case 'leap': return spot(60, d.range, 2);
+      case 'barrage': case 'dragon': return spot(90, d.range, 3) || (big ? spot(60, d.range, 1) : null);
+      case 'snipe': return g.enemies.some((e) => e.hp > 120 && dist(h.x, h.y, e.x, e.y) <= d.range) ? here : null;
+      case 'knives': return near(d.range, 3) || big ? here : null;
+      case 'zone': return d.zone === 'rain' ? spot(d.radius, d.range, 3) : d.zone === 'land' ? (near(d.radius, 2) ? here : null) : g.enemies.length >= 6 || g.enemies.some((e) => e.boss) ? here : null;
+      case 'summon': case 'might': return near(170, 3) || big ? here : null;
+      case 'rally': return h.hp < h.hpMax * 0.5 || g.towers.some((t) => t.kind === 'barracks' && t.soldiers.filter((u) => !u || u.dead).length >= 2) ? here : null;
+      case 'bounty': case 'gale': return g.enemies.length >= 8 ? here : null;
+      case 'time': return g.spells.meteor.cdT > 15 ? here : null;
+    }
+    throw new Error('봇이 모르는 기술: ' + d.kind);
+  }
   function magic() {
     const m = g.spells.meteor;
     if (m.enabled && m.cdT <= 0 && g.enemies.length) {
@@ -146,12 +173,8 @@ function play(stage, cfg) {
     if (h && !h.dead) {
       h.skills.forEach((s, i) => {
         if (!s.unlocked || s.cdT > 0) return;
-        const d = s.def;
-        if (d.kind === 'aoe') {
-          if (d.self) { let n = 0; for (const e of g.enemies) if (dist(h.x, h.y, e.x, e.y) <= d.radius) n++; if (n >= 2) g.heroSkill(i, h.x, h.y); }
-          else { const c = cluster(d.radius, (e) => dist(h.x, h.y, e.x, e.y) <= d.range); if (c && c.n >= 3) g.heroSkill(i, c.x, c.y); }
-        } else if (d.kind === 'guard') { if (h.hp < h.hpMax * 0.5) g.heroSkill(i, h.x, h.y); }
-        else if (d.kind === 'haste') { if (g.enemies.some((e) => dist(h.x, h.y, e.x, e.y) <= 170)) g.heroSkill(i, h.x, h.y); }
+        const p = when(h, s.def);
+        if (p) g.heroSkill(i, p.x, p.y);
       });
     }
   }
@@ -232,7 +255,7 @@ function table(cfg, label) {
 /* 튜닝: 웨이브 구성(마릿수)은 설계값 그대로 두고,
      goldMul  — 총수입이 "건설지를 다 올리는 비용"의 일정 비율이 되게(계산으로 바로 구함)
      hpTune   — 평범한 봇이 목숨 lo 이상을 남기고 이기는 가장 센 적 체력 배율
-     bossMul  — 적장이 길의 62% 지점 전에(서툰 봇은 85% 전에) 쓰러지는 가장 센 적장 체력 배율 */
+     bossMul  — 평범한 봇이 길의 68% 지점 전에(서툰 봇은 80% 전에, 영웅 셋을 쓰는 봇은 50% 전에) 쓰러뜨리는 가장 센 적장 체력 배율 */
 function worst(st, seeds, cfg) {
   let lives = 99, won = true, prog = 0;
   for (const seed of seeds) {
@@ -258,12 +281,15 @@ function okAll(st, seeds, lo) {
 }
 // 적장은 놓치는 순간 지기 때문에, 서툰 플레이어도 성문에 닿기 한참 전에 잡을 수 있어야 한다.
 // (평범한 봇만 보고 맞추면 서툰 봇은 씨앗 하나 차이로 지는 벼랑 끝에 선다)
+// 영웅 하나만 쓰는 사람도 넘을 수 있게 하나로 싸우는 봇을 기준으로 삼되, 셋을 다 쓰는 봇이 길의 절반을 넘기지 않는지도 본다.
 function okBoss(st, seeds) {
   const r = okAll(st, seeds, 16);
-  if (!r || r.prog > 0.62) return false;
+  if (!r || r.prog > 0.68) return false;
+  const p = worst(st, seeds, { party: 'auto' });
+  if (!p.won || p.lives < 16 || p.prog > 0.5) return false;
   for (const cfg of [{ skill: 0.85, starsPerStage: 1.5 }, { skill: 0.75, starsPerStage: 1.5 }, { diff: 'easy', skill: 0.6, starsPerStage: 1 }]) {
     const w = worst(st, seeds, cfg);
-    if (!w.won || w.prog > 0.85) return false;
+    if (!w.won || w.prog > 0.8) return false;
   }
   return true;
 }
@@ -278,56 +304,83 @@ function bsearch(lo, hi, n, ok) {
   return best;
 }
 const BOSS_MIN_PROG = 0.4; // 적장은 적어도 길의 이만큼은 걸어와야 한다(나오자마자 쓰러지면 적장이 아니다)
-function tune(only, keep) {
-  const out = {};
-  const seeds = [1, 2, 3];
-  for (const st of PK.STAGES) {
-    if (only && only.indexOf(st.id) < 0) { // 고르지 않은 스테이지는 지금 값을 그대로 둔다
-      if (!PK.TUNING || !PK.TUNING[st.id]) throw new Error('지금 보정값이 없는 스테이지: ' + st.id);
-      out[st.id] = PK.TUNING[st.id];
-      continue;
+const TUNE_SEEDS = [1, 2, 3];
+// 스테이지 하나를 맞춘다 → { v: 보정값, log: [한 줄씩] }
+function tuneOne(st, keep) {
+  const seeds = TUNE_SEEDS, log = [];
+  // 1) 골드
+  const prev = keep && PK.TUNING && PK.TUNING[st.id] ? PK.TUNING[st.id].hpTune : null;
+  st.goldMul = 1; st._waves = null;
+  const base = PK.stageIncome(st) - st.gold;
+  st.goldMul = round3(Math.max(0.3, (goldTarget(st) * PK.maxSpend(st) - st.gold) / base)); st._waves = null;
+  // 2) 적 체력
+  const lo = st.id <= 3 ? 20 : 18;
+  st.bossMul = st.boss ? 0.02 : 1;
+  const fits = (m) => { st.hpTune = m; return !!okAll(st, seeds, lo); };
+  // --keep: 지금 값이 아직 기준에 맞으면 그대로 두고, 아니면 그 아래에서만 찾는다(병사를 더 세게 만들지 않는다)
+  const hp = prev === null ? bsearch(0.3, 5, 12, fits) : fits(prev) ? prev : bsearch(0.3, prev, 12, fits);
+  if (hp === null) log.push('   ⚠ ' + st.id + ': 맞는 적 체력을 찾지 못해 0.3 을 씁니다');
+  st.hpTune = hp === null ? 0.3 : hp;
+  // 3) 보스 체력
+  //    맞는 값이 없거나 적장이 너무 일찍 쓰러지면, 병사들의 체력을 5%씩 물려서 다시 찾는다.
+  //    (병사 체력을 한계까지 올려 두면 서툰 봇에게 여유가 없어, 적장이 허수아비여야만 조건이 맞는다)
+  let res;
+  if (st.boss) {
+    for (let tries = 0; ; tries++) {
+      const b = bsearch(0.05, 8, 12, (m) => { st.bossMul = m; return okBoss(st, seeds); });
+      st.bossMul = b === null ? 0.05 : b;
+      res = worst(st, seeds);
+      if (b !== null && res.prog >= BOSS_MIN_PROG) break;
+      if (tries >= 8) { log.push('   ⚠ ' + st.id + ': 적장 조건을 다 맞추지 못했습니다'); break; }
+      st.hpTune = round3(st.hpTune * 0.95);
     }
-    // 1) 골드
-    st.goldMul = 1; st._waves = null;
-    const base = PK.stageIncome(st) - st.gold;
-    st.goldMul = round3(Math.max(0.3, (goldTarget(st) * PK.maxSpend(st) - st.gold) / base)); st._waves = null;
-    // 2) 적 체력
-    const lo = st.id <= 3 ? 20 : 18;
-    st.bossMul = st.boss ? 0.02 : 1;
-    const fits = (m) => { st.hpTune = m; return !!okAll(st, seeds, lo); };
-    // --keep: 지금 값이 아직 기준에 맞으면 그대로 두고, 아니면 그 아래에서만 찾는다(병사를 더 세게 만들지 않는다)
-    const prev = keep && PK.TUNING && PK.TUNING[st.id] ? PK.TUNING[st.id].hpTune : null;
-    const hp = prev === null ? bsearch(0.3, 5, 12, fits) : fits(prev) ? prev : bsearch(0.3, prev, 12, fits);
-    if (hp === null) console.log('   ⚠ ' + st.id + ': 맞는 적 체력을 찾지 못해 0.3 을 씁니다');
-    st.hpTune = hp === null ? 0.3 : hp;
-    // 3) 보스 체력
-    //    맞는 값이 없거나 적장이 너무 일찍 쓰러지면, 병사들의 체력을 5%씩 물려서 다시 찾는다.
-    //    (병사 체력을 한계까지 올려 두면 서툰 봇에게 여유가 없어, 적장이 허수아비여야만 조건이 맞는다)
-    let res;
-    if (st.boss) {
-      for (let tries = 0; ; tries++) {
-        const b = bsearch(0.05, 8, 12, (m) => { st.bossMul = m; return okBoss(st, seeds); });
-        st.bossMul = b === null ? 0.05 : b;
-        res = worst(st, seeds);
-        if (b !== null && res.prog >= BOSS_MIN_PROG) break;
-        if (tries >= 8) { console.log('   ⚠ ' + st.id + ': 적장 조건을 다 맞추지 못했습니다'); break; }
-        st.hpTune = round3(st.hpTune * 0.95);
-      }
-    } else res = worst(st, seeds);
-    out[st.id] = { hpTune: st.hpTune, goldMul: st.goldMul };
-    if (st.boss) out[st.id].bossMul = st.bossMul;
-    console.log(String(st.id).padStart(2), st.name.padEnd(12), 'hp×', out[st.id].hpTune.toFixed(2), 'gold×', out[st.id].goldMul.toFixed(2),
-      st.boss ? 'boss×' + out[st.id].bossMul.toFixed(2) + ' 진행 ' + res.prog.toFixed(2) : '', '목숨', res.won ? res.lives : 'X');
+  } else res = worst(st, seeds);
+  const v = { hpTune: st.hpTune, goldMul: st.goldMul };
+  if (st.boss) v.bossMul = st.bossMul;
+  log.push([String(st.id).padStart(2), st.name.padEnd(12), 'hp×', v.hpTune.toFixed(2), 'gold×', v.goldMul.toFixed(2),
+    st.boss ? 'boss×' + v.bossMul.toFixed(2) + ' 진행 ' + res.prog.toFixed(2) + ' (셋 ' + worst(st, seeds, { party: 'auto' }).prog.toFixed(2) + ')' : '', '목숨', res.won ? res.lives : 'X'].join(' '));
+  return { v, log };
+}
+// 스테이지끼리는 서로 영향을 주지 않으므로 여러 프로세스가 나눠 맞춘다. 결과는 한꺼번에 적는다
+function tune(only, keep, done) {
+  const ids = PK.STAGES.map((s) => s.id), todo = ids.filter((id) => !only || only.indexOf(id) >= 0).reverse(), out = {}, logs = {}; // 오래 걸리는 뒤쪽부터
+  for (const id of ids) if (todo.indexOf(id) < 0) { // 고르지 않은 스테이지는 지금 값을 그대로 둔다
+    if (!PK.TUNING || !PK.TUNING[id]) throw new Error('지금 보정값이 없는 스테이지: ' + id);
+    out[id] = PK.TUNING[id];
   }
-  const body = '/* data-tuning.js — tools/sim.js --tune 이 만든 파일(직접 고치지 말 것).\n   스테이지별 적 체력(hpTune)·현상금(goldMul)·보스 체력(bossMul) 보정값. */\n(function () {\n  const PK = (window.PK = window.PK || {});\n  PK.TUNING = ' +
-    JSON.stringify(out, null, 1).replace(/\n\s*/g, ' ') + ';\n  for (const st of PK.STAGES) {\n    const t = PK.TUNING[st.id];\n    if (!t) continue;\n    st.hpTune = t.hpTune; st.goldMul = t.goldMul; st.bossMul = t.bossMul || 1; st._waves = null;\n  }\n})();\n';
-  fs.writeFileSync(path.join(SRC, 'data-tuning.js'), body);
-  console.log('→ src/data-tuning.js 기록');
+  let live = 0;
+  const { execFile } = require('child_process');
+  const next = () => {
+    if (!todo.length) { if (!live) write(); return; }
+    const id = todo.shift();
+    live++;
+    execFile(process.execPath, [__filename, '--tune-one', String(id)].concat(keep ? ['--keep'] : []), (err, stdout) => {
+      if (err) { console.error(id + '번 스테이지를 맞추다 멈췄습니다: ' + err.message); process.exit(1); }
+      const r = JSON.parse(stdout);
+      out[id] = r.v; logs[id] = r.log; live--;
+      next();
+    });
+  };
+  function write() {
+    for (const id of ids) if (logs[id]) console.log(logs[id].join('\n'));
+    const sorted = {};
+    for (const id of ids) sorted[id] = out[id];
+    const body = '/* data-tuning.js — tools/sim.js --tune 이 만든 파일(직접 고치지 말 것).\n   스테이지별 적 체력(hpTune)·현상금(goldMul)·보스 체력(bossMul) 보정값. */\n(function () {\n  const PK = (window.PK = window.PK || {});\n  PK.TUNING = ' +
+      JSON.stringify(sorted, null, 1).replace(/\n\s*/g, ' ') + ';\n  for (const st of PK.STAGES) {\n    const t = PK.TUNING[st.id];\n    if (!t) continue;\n    st.hpTune = t.hpTune; st.goldMul = t.goldMul; st.bossMul = t.bossMul || 1; st._waves = null;\n  }\n})();\n';
+    fs.writeFileSync(path.join(SRC, 'data-tuning.js'), body);
+    console.log('→ src/data-tuning.js 기록');
+    done(sorted);
+  }
+  for (let i = 0; i < Math.max(1, require('os').cpus().length - 2); i++) next();
 }
 
 const args = require.main === module ? process.argv.slice(2) : ["--none"];
 if (args.includes('--check')) check();
-else if (args.includes('--tune')) { const t0 = Date.now(), pick = args[args.indexOf('--tune') + 1]; tune(/^[\d,]+$/.test(pick || '') ? pick.split(',').map(Number) : null, args.includes('--keep')); console.log('튜닝 ' + ((Date.now() - t0) / 1000).toFixed(0) + '초'); table({}, '보통 · 평범한 봇'); }
+else if (args.includes('--tune-one')) console.log(JSON.stringify(tuneOne(PK.stageById(+args[args.indexOf('--tune-one') + 1]), args.includes('--keep'))));
+else if (args.includes('--tune')) {
+  const t0 = Date.now(), pick = args[args.indexOf('--tune') + 1];
+  tune(/^[\d,]+$/.test(pick || '') ? pick.split(',').map(Number) : null, args.includes('--keep'), () => console.log('튜닝 ' + ((Date.now() - t0) / 1000).toFixed(0) + '초 — 결과표는 node tools/sim.js --all 로 봅니다'));
+}
 else if (args.includes('--all')) {
   const T = [
     [{}, '보통 · 평범한 봇 (조기 호출 없음)'],

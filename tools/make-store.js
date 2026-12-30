@@ -26,11 +26,11 @@ const SHOTS = [
     progress(4);
     const g = await battle(5, { hero: 'yushin', pattern: ['arrow', 'barracks', 'mage', 'bomb'], tier: [1, 2, 1, 1], heroAt: 0.3, wave: 6, when: (g) => alive(g) >= 14 && reach(g) > 0.42 });
     await strike(g);` },
-  { name: 'shot2', ...PHONE, code: `   // 평양성 — 적장이 걸어 들어오는 마지막 웨이브
+  { name: 'shot2', ...PHONE, code: `   // 평양성 — 적장이 걸어 들어오는 마지막 웨이브. 나선 영웅이 기술을 쓰고, 일기토를 청할 수 있다
     progress(11);
     const g = await battle(12, { hero: 'gyebaek', pattern: ['barracks', 'arrow', 'bomb', 'mage', 'arrow'], tier: [3, 3, 2, 3], heroAt: 0.5, wave: 1,
-      when: (g) => g.enemies.some((e) => e.boss && !e.dead && e.d > e.path.total * 0.3) && !g.towers.some((t) => t.silT > 0) && alive(g) >= 6 });
-    await strike(g);` },
+      when: (g) => g.enemies.some((e) => e.boss && !e.dead && e.d > e.path.total * 0.3) && !g.towers.some((t) => t.silT > 0) && alive(g) >= 6 && fit(g) });
+    await skill(g, 0);` },
   { name: 'shot3', ...PHONE, code: `   // 칠중성 — 특화 선택 창
     progress(15);
     const g = await battle(16, { hero: 'eulji', pattern: ['mage', 'barracks', 'arrow', 'bomb'], tier: [4, 3, 4, 4], heroAt: 0.4, wave: 4, when: (g) => alive(g) >= 10 });
@@ -54,10 +54,10 @@ const SHOTS = [
     progress(24);
     PK.Meta.showMap(24);
     PK.Meta.openHeroes();` },
-  { name: 'shot7', ...PHONE, code: `   // 기벌포 가는 길 — 당나라군과의 싸움
+  { name: 'shot7', ...PHONE, code: `   // 기벌포 가는 길 — 당나라군의 선봉장이 나온 싸움. 나선 영웅이 기술을 쓴다
     progress(22);
-    const g = await battle(23, { hero: 'gwanggaeto', pattern: ['bomb', 'arrow', 'barracks', 'mage'], tier: [3, 4, 3, 3], heroAt: 0.3, wave: 7, when: (g) => alive(g) >= 18 && reach(g) > 0.4 });
-    await strike(g);` },
+    const g = await battle(23, { hero: 'gwanggaeto', pattern: ['bomb', 'arrow', 'barracks', 'mage'], tier: [3, 4, 3, 3], heroAt: 0.3, wave: 7, when: (g) => alive(g) >= 12 && fit(g) && g.enemies.some((e) => e.captain && !e.dead && e.d > e.path.total * 0.14) });
+    await skill(g, 0);` },
   { name: 'feature', w: 1024, h: 500, dpr: 1, file: NAME + '-feature-1024x500.png', code: `
     progress(24);
     feature();` },
@@ -79,6 +79,7 @@ const PRELUDE = `
   }
   const alive = (g) => g.enemies.filter((e) => !e.dead).length;
   const reach = (g) => Math.max(0, ...g.enemies.filter((e) => !e.dead).map((e) => e.d / e.path.total));   // 가장 깊이 들어온 적(0~1)
+  const fit = (g) => g.hero && !g.hero.dead && g.hero.hp > g.hero.hpMax * 0.6;                            // 나선 영웅이 멀쩡하다
   // 화면을 그려 가며 sec 초를 흘린다(실제 플레이처럼 효과가 생기고 사라진다)
   function run(g, sec) { for (let t = 0; t < sec; t += 1 / 30) { PK.Stage.advance(1 / 30); PK.Render.draw(g, PK.Stage.ui, 1 / 30); } }
   // 그 순간에서 멈춘다: 싸움도 효과도 더 흐르지 않는다
@@ -118,6 +119,21 @@ const PRELUDE = `
     run(g, 1);
     g.gold = 180 + (sid * 37) % 260; g.lives = g.livesMax - (sid % 3);
     return g;
+  }
+  // 나선 영웅이 i번째 기술을 쓰는 순간에서 멈춘다. 겨냥하는 기술이면 닿는 거리 안에서 적이 가장 몰린 쪽을 고른다
+  async function skill(g, i) {
+    const h = g.hero, s = h.skills[i], d = s.def;
+    let best = h, bc = -1;
+    if (PK.skillAimed(d)) for (const e of g.enemies) {
+      if (e.dead || Math.hypot(e.x - h.x, e.y - h.y) > d.range) continue;
+      const c = g.enemies.filter((f) => !f.dead && Math.hypot(e.x - f.x, e.y - f.y) < 80).length + (e.boss || e.captain ? 3 : 0);
+      if (c > bc) { bc = c; best = e; }
+    }
+    s.cdT = 0;
+    if (!g.heroSkill(i, best.x, best.y)) throw new Error('기술이 나가지 않았습니다: ' + d.name);
+    run(g, 0.2);
+    freeze();
+    await sleep(80);
   }
   // 적이 가장 몰린 곳에 불벼락(없으면 증원군)을 떨어뜨리고, 터지는 순간에서 멈춘다. 영웅이 불길에 가리지 않게 그 곁은 피한다
   async function strike(g) {

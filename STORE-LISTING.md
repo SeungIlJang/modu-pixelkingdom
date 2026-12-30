@@ -33,7 +33,7 @@
 ◆ 모두의 픽셀왕국1-통일신라 ◆
 탑을 세우고 무사를 이끌어 삼국을 통일하세요. 신라가 백제, 고구려, 당나라와 차례로 싸워 나가는 픽셀 타워 디펜스입니다.
 
-길목에 탑을 짓고 몰려오는 적을 막아냅니다. 궁수탑·병영·법사탑·투석기 네 가지 탑을 강화하고, 마지막에는 두 갈래 중 하나로 특화합니다. 싸움터마다 무사 한 명을 데려가 직접 움직이고, 불벼락과 증원군으로 위기를 넘기세요.
+길목에 탑을 짓고 몰려오는 적을 막아냅니다. 궁수탑·병영·법사탑·투석기 네 가지 탑을 강화하고, 마지막에는 두 갈래 중 하나로 특화합니다. 싸움터마다 무사 세 명을 데려가 번갈아 내보내고, 적장이 나타나면 일기토를 청하세요. 불벼락과 증원군으로 위기를 넘길 수도 있습니다.
 
 ■ 역사를 따라가는 24개의 싸움터
 · 1장 백제 — 대야성 길목, 황산벌, 사비성, 백강
@@ -47,7 +47,9 @@
 · 백제 — 계백, 의자왕, 근초고왕
 · 고구려 — 연개소문, 을지문덕, 양만춘, 온달, 광개토대왕, 장수왕, 주몽
 · 백제와 고구려의 왕과 장군은 먼저 적장으로 만나고, 물리치면 바로 한편이 됩니다.
-· 무사마다 기술이 두 가지이고, 레벨은 10까지 오릅니다.
+· 무사마다 서로 다른 기술이 두 가지이고, 전장에 서 있는 동안 군대에 힘을 주는 지휘 효과가 있습니다. 레벨은 10까지 오릅니다.
+· 아버지와 아들, 임금과 장군처럼 인연이 있는 무사를 함께 데려가면 더 강해집니다.
+· 일기토에서는 적장의 자세를 읽고 베기·막기·피하기 가운데 하나를 고릅니다.
 
 ■ 탑 4종과 특화 8종
 · 궁수탑 → 천보노 / 맥궁대
@@ -95,7 +97,7 @@ Build towers, lead 17 legendary warriors and unite Korea's Three Kingdoms.
 ◆ Pixel Kingdom 1: Unified Silla ◆
 Build towers, lead legendary warriors and unite the Three Kingdoms. A pixel tower defense game that follows Silla's wars with Baekje, Goguryeo and Tang China in the order they happened.
 
-Place towers along the road and hold back the waves. Upgrade four kinds of towers — Archer Tower, Barracks, Mage Tower and Catapult — and pick one of two specializations at the top. Bring one warrior to each battle, move them yourself, and turn the fight with a fire strike or reinforcements.
+Place towers along the road and hold back the waves. Upgrade four kinds of towers — Archer Tower, Barracks, Mage Tower and Catapult — and pick one of two specializations at the top. Bring three warriors to each battle, swap them in and out, and challenge enemy generals to a duel. A fire strike or reinforcements can turn the fight, too.
 
 ■ 24 battlefields that follow history
 · Chapter 1, Baekje — Hwangsanbeol, Sabi Fortress, Baekgang
@@ -108,7 +110,9 @@ Place towers along the road and hold back the waves. Upgrade four kinds of tower
 · Baekje — Gyebaek, King Uija, King Geunchogo
 · Goguryeo — Yeon Gaesomun, Eulji Mundeok, Yang Manchun, Ondal, Gwanggaeto the Great, King Jangsu, Jumong
 · The kings and generals of Baekje and Goguryeo first appear as enemy bosses, and each one joins you as soon as you defeat them.
-· Each warrior has two skills and levels up to 10.
+· Each warrior has two skills of their own, a command bonus for your army while on the field, and levels up to 10.
+· Warriors linked by history, such as father and son, fight better together.
+· In a duel, read the enemy's stance and choose to strike, block or dodge.
 
 ■ Also
 · 4 towers with 8 final specializations
