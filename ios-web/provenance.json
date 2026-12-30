@@ -1,9 +1,9 @@
 {
   "repository": "https://github.com/SeungIlJang/modu-pixelkingdom.git",
-  "commit": "f91426ed9145b78f63170b5e4ef21a3446fa91d7",
+  "commit": "75a11349afe4de755bdf74f5a9ace429bde4e027",
   "sourcePath": "index.html + src/ + styles.css + icons",
   "publicUrl": "https://seungiljang.github.io/games/pixelkingdom/",
-  "sourceSha256": "ff9b959460f6beb0f6b8f62bfcec46729d3c39f17da7b1604d191dda8b8d5b0a",
-  "generatedAt": "2026-12-30T11:08:40.648Z",
+  "sourceSha256": "e9a5112aed31e8d5ed92e125027fe2275ecf98e3091f85b8be6b06379d87849f",
+  "generatedAt": "2026-12-30T11:14:27.826Z",
   "mode": "bundled-local-ios-no-ota"
 }

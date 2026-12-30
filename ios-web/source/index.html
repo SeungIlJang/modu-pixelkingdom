@@ -19,7 +19,7 @@
 /* 이 판의 이름표 PK.RELEASE = { ver 버전, at 만든 때, tag 내용 꼬리표, label 화면에 적는 글, updated 지난번에 연 판과 다른가 }.
    배포본을 만들 때 tools/build-dist.js 가 아래 따옴표 자리를 채운다. 개발본에서는 채우지 않아 "개발판"으로 나온다. */
 (function () {
-  var PK = (window.PK = window.PK || {}), R = {"ver":"1.0.19","at":"2026.12.30 20:07","tag":"f91426ed9145"}, last = null, had = false;
+  var PK = (window.PK = window.PK || {}), R = {"ver":"1.0.20+","at":"2026.12.30 20:14","tag":"75a11349afe4+"}, last = null, had = false;
   if (typeof R === 'string') R = { ver: '', at: '', tag: '' };
   try { last = localStorage.getItem('pixel-kingdom-build'); had = !!localStorage.getItem('pixel-kingdom-save-v1'); } catch (e) { /* 저장 불가 환경 */ }
   R.label = R.tag ? '버전 ' + R.ver + ' · ' + R.at : '개발판';
