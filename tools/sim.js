@@ -47,7 +47,10 @@ function coverage(g, x, y, R) {
   return c;
 }
 
-const autoParty = (sid) => ['yushin'].concat(PK.HERO_ORDER.filter((id) => id !== 'yushin' && PK.HEROES[id].unlockAfter < sid).slice(-2));
+// 고국으로 돌아간 무사(PK.awayHeroes)는 그 싸움에 데려갈 수 없다
+const autoParty = (sid) => ['yushin'].concat(PK.HERO_ORDER.filter((id) => id !== 'yushin' && PK.HEROES[id].unlockAfter < sid && PK.awayHeroes(sid).indexOf(id) < 0).slice(-2));
+// 한 번도 출전하지 않고 남아만 있던 무사의 레벨(총출동하는 무사들을 낮게 잡는 기준)
+const benchLevel = (id, sid) => { let xp = PK.HERO_XP[PK.HEROES[id].startLevel - 1]; for (let s = PK.HEROES[id].unlockAfter + 1; s < sid; s++) xp += PK.stageXp(s) * PK.XP_REST; return PK.heroLevel(xp); };
 function play(stage, cfg) {
   cfg = cfg || {};
   const meta = cfg.meta || metaFor(stage.id, cfg.starsPerStage);
@@ -56,7 +59,10 @@ function play(stage, cfg) {
   // 병사 체력의 기준은 김유신 혼자 나가는 봇이다. cfg.party = [영웅…] 이면 셋이 교대하며 싸운다('auto' = 김유신과, 가장 나중에 합류한 두 명)
   const ids = cfg.party === 'auto' ? autoParty(stage.id) : cfg.party;
   const party = caps.hero && ids ? ids.map((id) => ({ id, level: meta.heroLevel })) : null;
-  const g = new PK.Game(stage, { mods: PK.computeMods(meta.upg), diff: cfg.diff || 'normal', hero, party, quiet: true, seed: cfg.seed || 1 });
+  // 총출동하는 싸움: 출전하지 않은 무사가 모두 달려온다
+  const out = party ? party.map((p) => p.id) : hero ? [hero.id] : [];
+  const allies = caps.hero && PK.MUSTER[stage.id] ? PK.HERO_ORDER.filter((id) => PK.HEROES[id].unlockAfter < stage.id && out.indexOf(id) < 0).map((id) => ({ id, level: benchLevel(id, stage.id) })) : [];
+  const g = new PK.Game(stage, { mods: PK.computeMods(meta.upg), diff: cfg.diff || 'normal', hero, party, allies, quiet: true, seed: cfg.seed || 1 });
   const cov = g.spots.map((s) => coverage(g, s.x, s.y, 135));
   const share = { arrow: 0.34, mage: 0.26, bomb: 0.2, barracks: 0.2 };
   const types = PK.TOWER_ORDER.filter((t) => g.canBuild(t));
@@ -183,9 +189,9 @@ function play(stage, cfg) {
   let think = 0;
   spend();
   g.callWave();
-  let bossProg = 0;
+  let bossProg = 0; const backs = []; // backs = 고국으로 돌아간 장수들(몇이나 성문을 넘었는지 센다)
   while (!g.over && g.time < 3600) {
-    for (const e of g.enemies) if (e.boss) bossProg = Math.max(bossProg, e.d / e.path.total);
+    for (const e of g.enemies) { if (e.back) { if (backs.indexOf(e) < 0) backs.push(e); } else if (e.boss) bossProg = Math.max(bossProg, e.d / e.path.total); }
     if (g.time >= think) {
       think = g.time + 0.5;
       spend();
@@ -200,7 +206,7 @@ function play(stage, cfg) {
     g.update(dt);
   }
   return { id: stage.id, won: g.won, lives: g.lives, time: g.time, wave: g.waveIndex + 1, waves: g.waves.length,
-    towers: g.towers.length, goldLeft: Math.round(g.gold), earned: g.stats.earned, kills: g.stats.kills, stars: g.stars(), bossProg,
+    towers: g.towers.length, goldLeft: Math.round(g.gold), earned: g.stats.earned, kills: g.stats.kills, stars: g.stars(), bossProg, backLeak: backs.filter((e) => e.leaked).length, backLog: backs.map((e) => e.name + (e.leaked ? ' 놓침(체력 ' + Math.round(100 * e.hp / e.hpMax) + '%)' : e.dead ? '' : ' 남음')).join(', '), allies: g.units.filter((u) => u.kind === 'ally').length,
     lv: g.towers.map((t) => t.level).sort().join('') };
 }
 
@@ -257,19 +263,19 @@ function table(cfg, label) {
      hpTune   — 평범한 봇이 목숨 lo 이상을 남기고 이기는 가장 센 적 체력 배율
      bossMul  — 평범한 봇이 길의 68% 지점 전에(서툰 봇은 80% 전에, 영웅 셋을 쓰는 봇은 50% 전에) 쓰러뜨리는 가장 센 적장 체력 배율 */
 function worst(st, seeds, cfg) {
-  let lives = 99, won = true, prog = 0;
+  let lives = 99, won = true, prog = 0, back = 0;
   for (const seed of seeds) {
     const r = play(st, Object.assign({ seed }, cfg || {}));
     if (!r.won) won = false;
     lives = Math.min(lives, r.won ? r.lives : 0);
-    prog = Math.max(prog, r.bossProg);
+    prog = Math.max(prog, r.bossProg); back = Math.max(back, r.backLeak);
   }
-  return { won, lives, prog };
+  return { won, lives, prog, back };
 }
 // 평범한 봇만이 아니라 서툰 플레이어도 넘을 수 있어야 한다(난이도 절벽 방지)
 function okAll(st, seeds, lo) {
   const r = worst(st, seeds);
-  if (!(r.won && r.lives >= lo)) return null;
+  if (!(r.won && r.lives >= lo) || r.back) return null; // 돌아간 장수는 평범한 봇이 하나도 놓치지 않아야 한다
   // 봇의 솜씨와 결과는 나란히 움직이지 않는다(더 서툰 봇이 이기는 판을 덜 서툰 봇이 지기도 한다) — 그래서 둘 다 본다
   const m = worst(st, seeds, { skill: 0.85, starsPerStage: 1.5 });
   if (!(m.won && m.lives >= 6)) return null;
@@ -291,6 +297,8 @@ function okBoss(st, seeds) {
     const w = worst(st, seeds, cfg);
     if (!w.won || w.prog > 0.8) return false;
   }
+  // 장수들이 더 나오는 마지막 싸움은 어려움에서도 넘을 수 있어야 한다
+  if ((PK.HOMELAND[st.id] || PK.MUSTER[st.id]) && !worst(st, seeds, { diff: 'hard' }).won) return false;
   return true;
 }
 function goldTarget(st) { return st.id <= 6 ? 0.62 : st.id <= 12 ? 0.66 : st.id <= 18 ? 0.7 : st.id <= 23 ? 0.74 : 0.78; }

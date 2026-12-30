@@ -29,7 +29,7 @@ const SHOTS = [
   { name: 'shot2', ...PHONE, code: `   // 평양성 — 적장이 걸어 들어오는 마지막 웨이브. 나선 영웅이 기술을 쓰고, 일기토를 청할 수 있다
     progress(11);
     const g = await battle(12, { hero: 'gyebaek', pattern: ['barracks', 'arrow', 'bomb', 'mage', 'arrow'], tier: [3, 3, 2, 3], heroAt: 0.5, wave: 1,
-      when: (g) => g.enemies.some((e) => e.boss && !e.dead && e.d > e.path.total * 0.3) && !g.towers.some((t) => t.silT > 0) && alive(g) >= 6 && fit(g) });
+      when: (g) => g.enemies.some((e) => e.boss && !e.back && !e.dead && e.d > e.path.total * 0.3) && !g.towers.some((t) => t.silT > 0) && alive(g) >= 6 && fit(g) });
     await skill(g, 0);` },
   { name: 'shot3', ...PHONE, code: `   // 칠중성 — 특화 선택 창
     progress(15);
